@@ -2,18 +2,26 @@ from src.constants import *
 from data_profiling import ProfileReport
 import pandas as pd
 import webbrowser
-from datetime import datetime
 import argparse
+from src.helpers import get_date
 
 
-def generate_report(data_level: str, view: bool):
+def generate_report(data_level: str, view: bool = True) -> None:
+    """
+    Generate a report of the data level, and store the html to export/profile for future reference
+    Args:
+        data_level: specify eithger raw or base dataset
+        view: open a browser if true
+
+    Returns:
+        None:
+    """
     if data_level == "raw":
         df = pd.read_csv(RAW_DATA_P)
     if data_level == "base":
         df = pd.read_parquet(BASE_DATA_P)
-    timestamp = datetime.now().strftime("%Y-%m-%d")
-    profile = ProfileReport(df, title=f"EDA BB: {timestamp}")
-    p = PROFILE_REPORT_P / f"{data_level}/report-{timestamp}.html"
+    profile = ProfileReport(df, title=f"EDA BB: {get_date()}")
+    p = PROFILE_REPORT_P / f"{data_level}-report-{get_date()}.html"
     profile.to_file(p)
     webbrowser.open(str(p))
 
