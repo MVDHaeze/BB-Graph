@@ -8,7 +8,7 @@ import networkx as nx
 import pandas as pd
 from networkx import Graph
 
-from src.constants import GRAPH_EXPORT_FOLDER
+from src.constants import GRAPH_EXPORT_DIR
 from src.helpers import get_date, do_split
 
 
@@ -21,7 +21,7 @@ class GenerateGraph:
         top_links: int = 3,
         exclude_wishlisted: bool = True,
         exclude_unread: bool = True,
-        tags_col_name: str = "Tags",
+        cols: str = "Tags",
     ) -> None:
         self.path = path
         self.min_books = min_books
@@ -33,7 +33,7 @@ class GenerateGraph:
         self.n_books = None
         self.exclude_wishlisted = exclude_wishlisted
         self.exclude_unread = exclude_unread
-        self.tags_col_name = tags_col_name
+        self.cols = cols
 
     def compute(self):
         """Compute edges and nodes using Jaccard similarity + build communities with Louvain method."""
@@ -42,7 +42,7 @@ class GenerateGraph:
             df = df[df["Wish List"] == 0]
         if self.exclude_unread:
             df = df[df["Status"].isin(["Read", "Unfinished"])]
-        tags = df[self.tags_col_name].fillna("").map(do_split)
+        tags = df[self.cols].fillna("").map(do_split)
         self.n_books = df.shape[0]
         self.count = Counter(tag for tag_list in tags for tag in tag_list)
         pairs = Counter(
@@ -68,22 +68,6 @@ class GenerateGraph:
         self.graph = G
         self.communities = nx.community.louvain_communities(G, weight="weight", seed=42)
         return G
-
-    def top_edges(self, k: int = 5) -> list[Any]:
-        """Return the top k edges by their weight
-
-        Returns:
-            list[Any]:
-        """
-        if self.graph is None:
-            self.compute()
-        top_k = sorted(
-            self.graph.edges(data="weight", default=0),
-            key=lambda e: e[2],
-            reverse=True,
-        )[:k]
-
-        return top_k
 
     def plot(self, to_save: bool = False) -> None:
         """Plot the graph"""
@@ -157,7 +141,9 @@ class GenerateGraph:
         ax.axis("off")
         fig.tight_layout()
         if to_save:
-            fig.savefig(GRAPH_EXPORT_FOLDER / f"graph-{get_date()}.png", dpi=150)
+            fig.savefig(
+                GRAPH_EXPORT_DIR / f"{self.cols}-graph-{get_date()}.png", dpi=150
+            )
 
 
 if __name__ == "__main__":
