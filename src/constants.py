@@ -6,12 +6,10 @@ ROOT_DIR = next(
     (p for p in Path(__file__).resolve().parents if (p / "pyproject.toml").exists()),
     Path.cwd(),
 )
-RAW_DATA_P = ROOT_DIR / "data/raw/bookbuddy.plain"
 DATA_DIR = ROOT_DIR / "data"
-BASE_DATA_P = ROOT_DIR / "data/base/bookbuddy.parquet"
-PROFILE_REPORT_P = ROOT_DIR / "export/profile"
-GRAPH_EXPORT_FOLDER = ROOT_DIR / "export/graph"
-EXTRA_FEATURES_FOLDER = ROOT_DIR / "data/extra"
+PROFILE_REPORT_DIR = ROOT_DIR / "export/profile"
+GRAPH_EXPORT_DIR = ROOT_DIR / "export/graph"
+EXTRA_FEATURES_DIR = ROOT_DIR / "data/extra"
 
 COLS_TO_KEEP = [
     "Title",
