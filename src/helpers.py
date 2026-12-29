@@ -1,6 +1,35 @@
 from datetime import datetime
 import re
 import pandas as pd
+from rapidfuzz.distance import Levenshtein
+from rapidfuzz import process
+import polars as pl
+from collections import Counter
+
+
+def replace_close_names(
+    x: pl.Series, threshold: float = 0.8, ignore_words: tuple[str, ...] = ()
+) -> pl.Series:
+    ignored = {word.lower() for word in ignore_words}
+
+    def clean(name: str) -> str:
+        words = [w for w in re.findall(r"\w+", name.lower()) if w not in ignored]
+        return " ".join(words) or name.lower()
+
+    kept, mapping = [], {}
+    for name, _ in Counter(x.drop_nulls().to_list()).most_common():
+        match = process.extractOne(
+            name,
+            kept,
+            scorer=Levenshtein.normalized_similarity,
+            processor=clean,
+            score_cutoff=threshold,
+        )
+        if match:
+            mapping[name] = match[0]
+        else:
+            kept.append(name)
+    return x.replace(mapping)
 
 
 def get_date() -> str:
