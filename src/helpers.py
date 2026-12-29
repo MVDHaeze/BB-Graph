@@ -5,6 +5,12 @@ from rapidfuzz.distance import Levenshtein
 from rapidfuzz import process
 import polars as pl
 from collections import Counter
+import unicodedata
+
+
+def strip_accents(word: str) -> str:
+    decomposed = unicodedata.normalize("NFKD", word)
+    return "".join(c for c in decomposed if not unicodedata.combining(c))
 
 
 def replace_close_names(
@@ -33,7 +39,7 @@ def replace_close_names(
 
 
 def get_date() -> str:
-    """Returns the current date as a string."""
+    """Returns the current date as a string"""
     return datetime.now().strftime("%Y-%m-%d")
 
 
@@ -45,6 +51,12 @@ def get_isbn13(value: str) -> str:
         check = sum(int(d) * (1 if i % 2 == 0 else 3) for i, d in enumerate(core))
         s = core + str(-check % 10)
     return s if len(s) == 13 else ""
+
+
+def clean_isbn(value: object) -> str | None:
+    """Normalises a raw ISBN"""
+    text = str(value).removesuffix(".0").replace("-", "").replace(" ", "")
+    return text if len(text) in (10, 13) and text[:9].isdigit() else None
 
 
 def do_split(tags):

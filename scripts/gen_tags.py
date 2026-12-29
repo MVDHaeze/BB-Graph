@@ -10,8 +10,8 @@ from sklearn.pipeline import make_pipeline
 from sklearn.preprocessing import MultiLabelBinarizer
 import torch
 from sentence_transformers import SentenceTransformer
-from src.constants import STOP_WORDS_LIST
-from src.helpers import do_split
+from src.constants import FRENCH_WORDS, ENGLISH_WORDS
+from src.helpers import do_split, strip_accents
 
 
 def retrieve_data(df: pl.DataFrame) -> tuple[pl.Series, pl.Series, list[list[str]]]:
@@ -56,6 +56,11 @@ def encode_tags(tags: list[list[str]], min_books: int) -> tuple[np.ndarray, np.n
     mlb = MultiLabelBinarizer(classes=classes)
     y = mlb.fit_transform([[t for t in ts if t in known] for ts in tags])
     return y, mlb.classes_
+
+
+STOP_WORDS_LIST = sorted(
+    {strip_accents(w) for w in (ENGLISH_WORDS + FRENCH_WORDS).split()}
+)
 
 
 def build_model(n_jobs: int = -1):

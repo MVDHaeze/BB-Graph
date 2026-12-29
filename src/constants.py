@@ -1,5 +1,4 @@
 from pathlib import Path
-import unicodedata
 
 # PATH
 ROOT_DIR = next(
@@ -10,6 +9,9 @@ DATA_DIR = ROOT_DIR / "data"
 PROFILE_REPORT_DIR = ROOT_DIR / "export/profile"
 GRAPH_EXPORT_DIR = ROOT_DIR / "export/graph"
 EXTRA_FEATURES_DIR = ROOT_DIR / "data/extra"
+
+USER_AGENT = "personal-library (already-ruler-12@already-ruler-12)"
+BASE_URL = "https://openlibrary.org"
 
 COLS_TO_KEEP = [
     "Title",
@@ -44,7 +46,7 @@ COLS_TO_KEEP = [
 ]
 
 
-ENGLISH = """
+ENGLISH_WORDS = """
 a about above after again against all also am an and any are as at be because
 been before being below between both but by can cannot could did do does doing
 down during each few for from further had has have having he her here hers
@@ -56,7 +58,7 @@ very was we were what when where which while who whom why will with would you
 your yours yourself yourselves
 """
 
-FRENCH = """
+FRENCH_WORDS = """
 à afin ai ainsi alors après as au aucun aussi autre aux avaient avait avant
 avec avez avoir avons ayant car ce cela ces cet cette ceux chaque chez comme
 comment dans de depuis des deux donc dont du elle elles en encore entre es est
@@ -67,11 +69,3 @@ quel quelle quelles quels qui quoi sa sans se sera ses si sien soi soit sommes
 son sont sous suis sur ta tandis te tes toi ton toujours tous tout toute toutes
 très trop tu un une vers via voici voilà vont vos votre vous y
 """
-
-
-def _strip_accents(word: str) -> str:
-    decomposed = unicodedata.normalize("NFKD", word)
-    return "".join(c for c in decomposed if not unicodedata.combining(c))
-
-
-STOP_WORDS_LIST = sorted({_strip_accents(w) for w in (ENGLISH + FRENCH).split()})
