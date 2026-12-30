@@ -8,7 +8,7 @@ ROOT_DIR = next(
 DATA_DIR = ROOT_DIR / "data"
 PROFILE_REPORT_DIR = ROOT_DIR / "export/profile"
 GRAPH_EXPORT_DIR = ROOT_DIR / "export/graph"
-EXTRA_FEATURES_DIR = ROOT_DIR / "data/extra"
+PLOT_EXPORT_DIR = ROOT_DIR / "export/plot"
 
 USER_AGENT = "personal-library (already-ruler-12@already-ruler-12)"
 BASE_URL = "https://openlibrary.org"

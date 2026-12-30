@@ -3,23 +3,16 @@ from typing import Literal
 import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 import polars as pl
-import squarify
 from matplotlib.figure import Figure
 from src.helpers import do_split
-
-START_COL = "Date Started"
-FINISH_COL = "Date Finished"
-STATUS_COL = "Status"
-TAG_COL = "tags_full"
-GROUPS = ("Author_ld", "Series", TAG_COL)
+from src.constants import PLOT_EXPORT_DIR
 
 
-def count_books(
-    df: pl.DataFrame, col: str, *, split: bool = False, top: int | None = None
-) -> pl.DataFrame:
+def count_books(df: pl.DataFrame, col: str, *, top: int | None = None) -> pl.DataFrame:
     """Counts the books of each distinct value in a column"""
     values = df[col].cast(pl.String)
-    if split:
+    LIST_TO_SPLIT = ["Tags", "tags_extended", "tags_full", "suggested_tags"]
+    if col in LIST_TO_SPLIT:
         items = [
             item
             for value in values.drop_nulls()
@@ -47,35 +40,17 @@ def plot_distribution(
     df: pl.DataFrame,
     col: str,
     *,
-    kind: Literal["bar", "treemap"] = "bar",
-    split: bool = False,
     top: int | None = None,
     read_only: bool = False,
     relative: bool = True,
+    save: bool = True,
 ) -> None:
     """Plots the distribution of books over the values of a column"""
-    data = count_books(df, col, split=split, top=top)
+    data = count_books(df, col, top=top)
     title = f"{'Read books' if read_only else 'Books'} by {col}"
-    size = (12, 8) if kind == "treemap" else (10, 5)
+    size = (10, 5)
     figure, axes = plt.subplots(figsize=size, layout="constrained")
     axes.set_title(title)
-
-    if kind == "treemap":
-        axes.axis("off")
-        if data.is_empty():
-            return figure
-        data = data.sort("books", descending=True)
-        colors = plt.colormaps["tab20"].colors
-        squarify.plot(
-            sizes=data["books"].to_list(),
-            label=[f"{v}\n{n} ({s:.0%})" for v, n, s in data.iter_rows()],
-            color=[colors[(2 * i + 1) % 20] for i in range(data.height)],
-            pad=True,
-            text_kwargs={"fontsize": 8},
-            ax=axes,
-        )
-        return figure
-
     bars = axes.bar(data["value"].to_list(), data["share" if relative else "books"])
     labels = [f"{n} ({s:.0%})" for n, s in zip(data["books"], data["share"])]
     axes.bar_label(bars, labels=labels, padding=3)
@@ -84,20 +59,17 @@ def plot_distribution(
     axes.margins(y=0.1)
     if relative:
         axes.yaxis.set_major_formatter("{x:.0%}")
+    if save:
+        plt.savefig(
+            PLOT_EXPORT_DIR / f"{plot_distribution.__name__}-{col}-top-{top}.png"
+        )
 
 
 def monthly_counts(df: pl.DataFrame) -> pl.DataFrame:
-    """Counts the books finished each month, including empty months.
-
-    Args:
-        df: Books with a status column and a finish date column of type Date.
-
-    Returns:
-        A frame with month, books and cumulative columns.
-    """
+    """Counts the books finished each month, including empty months"""
     counts = (
-        df.drop_nulls(FINISH_COL)
-        .group_by(month=pl.col(FINISH_COL).dt.truncate("1mo"))
+        df.drop_nulls("Date Finished")
+        .group_by(month=pl.col("Date Finished").dt.truncate("1mo"))
         .len(name="books")
     )
     if not counts.is_empty():
@@ -112,20 +84,33 @@ def monthly_counts(df: pl.DataFrame) -> pl.DataFrame:
     return counts.with_columns(cumulative=pl.col("books").cum_sum())
 
 
-def plot_monthly_reads(df: pl.DataFrame, cumulative: bool = False) -> Figure:
+def plot_monthly_reads(
+    df: pl.DataFrame, cumulative: bool = False, save: bool = False
+) -> None:
     """Plots the books read over time."""
     data = monthly_counts(df)
+    if data.is_empty():
+        print("No books with a finished date to plot.")
+        return
     months = data["month"].to_list()
     figure, axes = plt.subplots(figsize=(12, 5), layout="constrained")
     if cumulative:
-        axes.plot(months, data["cumulative"].to_list(), marker="o")
+        values = data["cumulative"].to_list()
+        axes.plot(months, values, marker="o")
         axes.set_title("Books read in total")
     else:
-        axes.bar(months, data["books"].to_list(), width=25)
+        values = data["books"].to_list()
+        axes.bar(months, values, width=25)
         axes.set_title("Books read per month")
     axes.set_ylabel("Books")
     axes.set_ylim(bottom=0)
+    axes.yaxis.grid(True, linestyle="--", alpha=0.5)
+    axes.xaxis.grid(True, linestyle="--", alpha=0.5)
+    axes.set_axisbelow(True)
     locator = mdates.AutoDateLocator()
     axes.xaxis.set_major_locator(locator)
     axes.xaxis.set_major_formatter(mdates.ConciseDateFormatter(locator))
-    return figure
+    if save:
+        plt.savefig(
+            PLOT_EXPORT_DIR / f"{plot_monthly_reads.__name__}-cum-{cumulative}.png"
+        )
